@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AnkiDroid Dragon UI — Interactive Prototype</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --dc-r: 16px;
+      --dc-glass: rgba(59, 130, 246, 0.11);
+      --dc-glass-2: rgba(59, 130, 246, 0.20);
+      --dc-edge: rgba(96, 165, 250, 0.30);
+      --dc-edge-2: rgba(96, 165, 250, 0.62);
+      --dc-glow: 0 0 0 1px rgba(96, 165, 250, 0.45), 0 8px 24px rgba(15, 23, 42, 0.35);
+      --dc-shadow: 0 4px 16px rgba(15, 23, 42, 0.22);
+      --dc-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 0%, rgba(59, 130, 246, 0.14), transparent 45%),
+                  radial-gradient(circle at 85% 15%, rgba(139, 92, 246, 0.12), transparent 40%),
+                  #0b1120;
+      color: #e2e8f0;
+      margin: 0;
+      min-height: 100vh;
+    }
+    .glass-panel {
+      background: var(--dc-glass);
+      border: 1px solid var(--dc-edge);
+      border-radius: var(--dc-r);
+      box-shadow: var(--dc-shadow);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .deck-card {
+      background: var(--dc-glass);
+      border: 1px solid var(--dc-edge);
+      border-radius: var(--dc-r);
+      box-shadow: var(--dc-shadow);
+      transition: transform 0.18s var(--dc-ease), box-shadow 0.18s, border-color 0.18s, background 0.18s;
+      cursor: pointer;
+    }
+    .deck-card:hover {
+      background: var(--dc-glass-2);
+      border-color: var(--dc-edge-2);
+      box-shadow: var(--dc-glow);
+      transform: translateY(-2px);
+    }
+    .deck-card.has-subdecks {
+      box-shadow: 5px 5px 0 -1px rgba(15, 23, 42, 0.85), 5px 5px 0 0 var(--dc-edge), var(--dc-shadow);
+    }
+    .pill-btn {
+      background: var(--dc-glass);
+      border: 1px solid var(--dc-edge);
+      border-radius: 999px;
+      color: #e2e8f0;
+      transition: all 0.16s var(--dc-ease);
+      cursor: pointer;
+    }
+    .pill-btn:hover {
+      background: var(--dc-glass-2);
+      border-color: var(--dc-edge-2);
+      box-shadow: var(--dc-glow);
+      transform: translateY(-1px);
+    }
+    .pill-btn:active { transform: scale(0.97); }
+    .pill-btn.primary {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.9), rgba(99, 102, 241, 0.9));
+      border-color: rgba(147, 197, 253, 0.65);
+      color: #fff;
+      font-weight: 600;
+    }
+    .ring-svg { transform: rotate(-90deg); overflow: visible; }
+    .ring-bar { transition: stroke-dashoffset 0.9s var(--dc-ease); filter: drop-shadow(0 0 6px rgba(96, 165, 250, 0.8)); }
+    .xp-fill { transition: width 0.8s var(--dc-ease); background: linear-gradient(90deg, #3b82f6, #8b5cf6); }
+    .fav-pop { animation: dcPop 0.4s var(--dc-ease); }
+    @keyframes dcPop { 0% { transform: scale(1); } 45% { transform: scale(1.3); } 100% { transform: scale(1); } }
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .spinning { animation: spinSlow 0.9s linear infinite; }
+    .mobile-frame { max-width: 430px; margin: 0 auto; border: 2px solid rgba(96, 165, 250, 0.35); border-radius: 28px; padding: 14px; background: rgba(11, 17, 32, 0.92); box-shadow: 0 24px 60px rgba(0,0,0,0.6); }
+    .mobile-frame .dc-layout { grid-template-columns: 1fr !important; }
+    .mobile-frame .dc-rail { order: -1; }
+  </style>
+</head>
+<body class="antialiased">
+  <div id="app" class="max-w-[1440px] mx-auto px-4 py-4 sm:px-6">
+    <!-- Top App Bar -->
+    <header class="glass-panel px-4 py-3 mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-blue-500/25">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L15 8L21 9L16.5 14L18 20L12 17L6 20L7.5 14L3 9L9 8L12 2Z" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">AnkiDroid Dragon UI</h1>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">Prototype</span>
+          </div>
+          <p class="text-xs text-slate-400">Kotlin + Jetpack Compose UI over Anki Rust Sync Backend</p>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1.5 bg-slate-900/60 p-1 rounded-full border border-blue-400/20" role="tablist">
+        <button id="tab-decks" class="tab-btn pill-btn primary px-3.5 py-1.5 text-xs sm:text-sm" data-view="decks">Decks</button>
+        <button id="tab-study" class="tab-btn pill-btn px-3.5 py-1.5 text-xs sm:text-sm" data-view="study">Study &amp; Battle</button>
+        <button id="tab-arch" class="tab-btn pill-btn px-3.5 py-1.5 text-xs sm:text-sm" data-view="arch">Sync &amp; Stack</button>
+      </nav>
+
+      <!-- Right Actions: Layout Preview + Sound + AnkiWeb Sync -->
+      <div class="flex items-center gap-2">
+        <button id="btn-viewport" class="pill-btn px-3 py-1.5 text-xs font-medium flex items-center gap-1.5" title="Toggle Phone / Desktop Preview">
+          <span id="viewport-label">Phone View</span>
+        </button>
+        <button id="btn-sound" class="pill-btn px-3 py-1.5 text-xs font-medium" title="Toggle Sound Effects">
+          <span id="sound-label">SFX: ON</span>
+        </button>
+        <button id="btn-sync" class="pill-btn primary px-3.5 py-1.5 text-xs sm:text-sm flex items-center gap-1.5">
+          <svg id="sync-icon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+            <path d="M16 16h5v5"/>
+          </svg>
+          <span id="sync-text">Sync</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Container (toggles mobile-frame class) -->
+    <div id="preview-shell" class="transition-all duration-300">
+
+      <!-- VIEW 1: DECK BROWSER -->
+      <section id="view-decks" class="view-section">
+        <div class="dc-layout grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_300px] gap-6 items-start">
+          <!-- Main Deck Area -->
+          <div class="min-w-0 space-y-5">
+            <!-- Toolbar -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-1.5 text-sm">
+                <button id="crumb-root" class="pill-btn px-3 py-1 text-xs font-semibold">All Decks</button>
+                <span id="crumb-sep" class="text-slate-500 hidden">/</span>
+                <span id="crumb-folder" class="text-blue-300 font-semibold text-xs hidden"></span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <input id="deck-search" type="search" placeholder="Filter decks..." class="pill-btn px-3.5 py-1.5 text-xs sm:text-sm bg-slate-900/50 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-400/60 w-44 sm:w-56" />
+                <select id="deck-sort" class="pill-btn px-3 py-1.5 text-xs sm:text-sm bg-slate-900/80 focus:outline-none">
+                  <option value="due">Sort: Most Due</option>
+                  <option value="az">Sort: A–Z</option>
+                  <option value="fav">Sort: Favorites</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Folder / Collection Header -->
+            <div class="glass-panel p-5 flex flex-wrap items-center justify-between gap-4 border-l-4 border-l-blue-500">
+              <div>
+                <div class="text-xs uppercase tracking-wider text-blue-300/80 font-semibold mb-0.5">Active Collection</div>
+                <h2 id="folder-title" class="text-xl sm:text-2xl font-bold text-white">All Decks</h2>
+                <p id="folder-subtitle" class="text-xs text-slate-400 mt-0.5">AnkiWeb Sync Ready • FSRS-5 Enabled</p>
+              </div>
+              <div class="flex items-center gap-5">
+                <div class="text-center">
+                  <div class="text-[11px] text-slate-400">New</div>
+                  <div id="total-new" class="text-lg font-bold text-blue-400 tabular-nums">0</div>
+                </div>
+                <div class="text-center">
+                  <div class="text-[11px] text-slate-400">Learn</div>
+                  <div id="total-learn" class="text-lg font-bold text-amber-400 tabular-nums">0</div>
+                </div>
+                <div class="text-center">
+                  <div class="text-[11px] text-slate-400">Due</div>
+                  <div id="total-due" class="text-lg font-bold text-emerald-400 tabular-nums">0</div>
+                </div>
+                <button id="btn-study-first" class="pill-btn primary px-4 py-2 text-sm">Study Now</button>
+              </div>
+            </div>
+
+            <!-- Favorites Section -->
+            <div id="favorites-section" class="space-y-3">
+              <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 px-1">Starred Decks</div>
+              <div id="favorites-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+            </div>
+
+            <!-- All Decks Grid -->
+            <div class="space-y-3">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Decks</span>
+                <span id="deck-count-label" class="text-xs text-slate-500"></span>
+              </div>
+              <div id="decks-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
+            </div>
+          </div>
+
+          <!-- Right Gamification Rail -->
+          <aside class="dc-rail space-y-4">
+            <!-- Daily Goal Ring -->
+            <div class="glass-panel p-4 text-center">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Daily Goal</h3>
+                <button id="btn-edit-goal" class="text-xs text-blue-300 hover:text-blue-200 underline">Edit goal</button>
+              </div>
+              <div class="relative w-32 h-32 mx-auto my-2">
+                <svg class="ring-svg w-full h-full" viewBox="0 0 120 120">
+                  <defs>
+                    <linearGradient id="dcg" x1="0%" y1="0%" x2="100%" y2="100%">
+                      <stop offset="0%" stop-color="#3b82f6" />
+                      <stop offset="100%" stop-color="#8b5cf6" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(96,165,250,0.18)" stroke-width="10" />
+                  <circle id="goal-ring-bar" class="ring-bar" cx="60" cy="60" r="50" fill="none" stroke="url(#dcg)" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+                </svg>
+                <div class="absolute inset-0 flex items-center justify-center">
+                  <span id="goal-pct" class="text-2xl font-extrabold text-white tabular-nums">0%</span>
+                </div>
+              </div>
+              <div id="goal-counts" class="text-sm font-semibold text-slate-200 tabular-nums">0 / 250 cards</div>
+              <div id="goal-status" class="text-xs text-slate-400 mt-0.5">Keep studying to hatch power!</div>
+            </div>
+
+            <!-- Level, XP & Dragon Evolution -->
+            <div class="glass-panel p-4 text-center">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Dragon Companion</span>
+                <span id="streak-badge" class="text-xs font-semibold text-amber-300">12-day streak</span>
+              </div>
+              <div class="flex items-baseline justify-center gap-2 my-1">
+                <span class="text-xs uppercase tracking-wider text-slate-400">Level</span>
+                <span id="level-num" class="text-3xl font-extrabold bg-gradient-to-r from-blue-400 to-violet-400 bg-clip-text text-transparent tabular-nums">15</span>
+              </div>
+              <div id="dragon-stage-badge" class="inline-block text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30 mb-2">
+                Stage: Drake (+25% ATK / +25 HP)
+              </div>
+              <div class="h-2.5 rounded-full bg-blue-500/15 overflow-hidden my-2">
+                <div id="xp-bar-fill" class="xp-fill h-full rounded-full" style="width: 45%"></div>
+              </div>
+              <div id="xp-text" class="text-xs text-slate-300 tabular-nums">450 / 1,000 XP to Level 16</div>
+            </div>
+
+            <!-- Weekly Activity -->
+            <div class="glass-panel p-4">
+              <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 text-center mb-2">This Week</h3>
+              <div id="week-list" class="space-y-1.5 text-xs"></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- VIEW 2: STUDY & DRAGON BATTLE ARENA -->
+      <section id="view-study" class="view-section hidden space-y-4">
+        <!-- Study Top Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button id="btn-back-decks" class="pill-btn px-3.5 py-1.5 text-xs sm:text-sm">← Back to Decks</button>
+          <div class="text-center">
+            <div id="study-deck-name" class="text-sm font-bold text-white">Japanese Core 2k</div>
+            <div id="study-card-progress" class="text-xs text-slate-400">Card 1 of 4 • Rating updates Dragon Battle only (Anki scheduling unchanged)</div>
+          </div>
+          <!-- Study Timer Pill -->
+          <div class="flex items-center gap-2 glass-panel px-3 py-1.5 rounded-full">
+            <div class="relative w-7 h-7">
+              <svg class="ring-svg w-full h-full" viewBox="0 0 36 36">
+                <circle cx="18" cy="18" r="15" fill="none" stroke="rgba(96,165,250,0.22)" stroke-width="3.5" />
+                <circle id="timer-ring" cx="18" cy="18" r="15" fill="none" stroke="#60a5fa" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="94.25" stroke-dashoffset="0" />
+              </svg>
+              <span id="timer-num" class="absolute inset-0 flex items-center justify-center text-[10px] font-bold tabular-nums">30</span>
+            </div>
+            <select id="timer-duration" class="bg-transparent text-xs font-semibold text-slate-200 focus:outline-none cursor-pointer">
+              <option value="15" class="bg-slate-900">15s</option>
+              <option value="30" selected class="bg-slate-900">30s</option>
+              <option value="60" class="bg-slate-900">60s</option>
+              <option value="0" class="bg-slate-900">Off</option>
+            </select>
+            <button id="btn-timer-pause" class="text-xs text-blue-300 hover:text-white font-semibold">Pause</button>
+          </div>
+        </div>
+
+        <!-- Dragon Battle Arena -->
+        <div class="glass-panel overflow-hidden relative bg-[#060b1a] border-blue-400/25">
+          <div class="flex items-center justify-between px-4 py-2 bg-slate-950/60 border-b border-blue-400/15 text-xs">
+            <span id="battle-wins" class="font-bold text-amber-300 tabular-nums">Wins: 3</span>
+            <span class="text-slate-400 hidden sm:inline">Dragon Magic Duel • Orange Hero vs Purple Wyrm</span>
+            <button id="btn-battle-settings" class="pill-btn px-2.5 py-0.5 text-[11px]">Arena Settings</button>
+          </div>
+          <div class="relative h-52 sm:h-60 w-full">
+            <canvas id="battle-canvas" class="w-full h-full block"></canvas>
+            <!-- HP Overlay -->
+            <div class="absolute bottom-3 left-3 right-3 flex items-end justify-between pointer-events-none gap-4">
+              <div class="w-40 sm:w-52 bg-slate-950/75 border border-orange-400/40 rounded-xl p-2">
+                <div class="flex justify-between text-[11px] font-semibold mb-1">
+                  <span class="text-orange-300" id="hero-name">Hero Drake (Lv.15)</span>
+                  <span id="hero-hp-text" class="tabular-nums text-white">125 / 125</span>
+                </div>
+                <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+                  <div id="hero-hp-bar" class="h-full bg-gradient-to-r from-orange-500 to-amber-400 transition-all duration-300" style="width: 100%"></div>
+                </div>
+              </div>
+              <div class="w-40 sm:w-52 bg-slate-950/75 border border-purple-400/40 rounded-xl p-2">
+                <div class="flex justify-between text-[11px] font-semibold mb-1">
+                  <span class="text-purple-300">Shadow Wyrm</span>
+                  <span id="enemy-hp-text" class="tabular-nums text-white">100 / 100</span>
+                </div>
+                <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+                  <div id="enemy-hp-bar" class="h-full bg-gradient-to-r from-purple-500 to-fuchsia-400 transition-all duration-300" style="width: 100%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Flashcard Area -->
+        <div class="glass-panel p-6 sm:p-8 max-w-2xl mx-auto text-center space-y-6">
+          <div class="text-xs uppercase tracking-wider text-blue-300/80 font-semibold" id="card-tag">Vocabulary • Front</div>
+          <div id="card-front" class="text-2xl sm:text-3xl font-bold text-white leading-snug"></div>
+          <div id="card-back-wrap" class="hidden pt-5 border-t border-blue-400/20 space-y-2">
+            <div id="card-back" class="text-lg sm:text-xl text-blue-200 font-medium"></div>
+            <div id="card-note" class="text-xs text-slate-400"></div>
+          </div>
+
+          <div id="show-answer-wrap">
+            <button id="btn-show-answer" class="pill-btn primary px-8 py-3 text-sm sm:text-base w-full sm:w-auto">Show Answer</button>
+          </div>
+
+          <div id="rating-buttons" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <button data-rate="again" class="rate-btn pill-btn py-2.5 px-3 border-rose-400/40 hover:border-rose-400 text-rose-200 flex flex-col items-center">
+              <span class="font-bold text-sm">Again</span>
+              <span class="text-[11px] text-rose-300/80">&lt; 1m • Enemy hits you (-12)</span>
+            </button>
+            <button data-rate="hard" class="rate-btn pill-btn py-2.5 px-3 border-amber-400/40 hover:border-amber-400 text-amber-200 flex flex-col items-center">
+              <span class="font-bold text-sm">Hard</span>
+              <span class="text-[11px] text-amber-300/80">6m • Fireball (7+ dmg)</span>
+            </button>
+            <button data-rate="good" class="rate-btn pill-btn py-2.5 px-3 border-emerald-400/40 hover:border-emerald-400 text-emerald-200 flex flex-col items-center">
+              <span class="font-bold text-sm">Good</span>
+              <span class="text-[11px] text-emerald-300/80">1d • Fireball (10+ dmg)</span>
+            </button>
+            <button data-rate="easy" class="rate-btn pill-btn py-2.5 px-3 border-blue-400/40 hover:border-blue-400 text-blue-200 flex flex-col items-center">
+              <span class="font-bold text-sm">Easy</span>
+              <span class="text-[11px] text-blue-300/80">4d • Fireball (14+ dmg)</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: SYNC & TECH STACK ARCHITECTURE -->
+      <section id="view-arch" class="view-section hidden space-y-5">
+        <div class="glass-panel p-6 space-y-4">
+          <h2 class="text-lg font-bold text-white">How AnkiDroid Preserves Sync with a Brand-New UI</h2>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            AnkiDroid separates its Android UI from Anki's core collection, scheduling, and AnkiWeb sync engine. Modifying the UI in <strong>Kotlin + Jetpack Compose</strong> leaves the Rust sync engine completely intact.
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            <div class="p-4 rounded-xl bg-blue-500/10 border border-blue-400/30 space-y-1.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-blue-300">1. Presentation Layer (Changed)</div>
+              <div class="text-base font-bold text-white">Kotlin + Jetpack Compose</div>
+              <p class="text-xs text-slate-300">Replaces legacy XML DeckPicker with Blue Glass cards, Daily Goal Ring, XP/Level rail, Study Timer, and Dragon Battle Canvas/WebView.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-indigo-500/10 border border-indigo-400/30 space-y-1.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-indigo-300">2. Bridge Layer (Unchanged)</div>
+              <div class="text-base font-bold text-white">Anki-Android-Backend (JNI)</div>
+              <p class="text-xs text-slate-300">Official Protobuf + JNI bridge exposing <code class="text-indigo-200">Backend</code>, <code class="text-indigo-200">Collection</code>, and <code class="text-indigo-200">answerCard()</code> without touching sync logic.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-400/30 space-y-1.5">
+              <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">3. Sync &amp; Core (100% Identical)</div>
+              <div class="text-base font-bold text-white">Rust Core (anki-rs / rslib)</div>
+              <p class="text-xs text-slate-300">Handles SQLite collection locking, FSRS/SM-2 scheduling, and full AnkiWeb collection &amp; media sync identically to stock AnkiDroid.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- In-Page Modal (Goal Edit / Arena Settings / Sync) -->
+    <div id="modal-backdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+      <div class="glass-panel max-w-md w-full p-5 space-y-4 bg-slate-900/95 border-blue-400/40">
+        <div class="flex items-center justify-between">
+          <h3 id="modal-title" class="text-base font-bold text-white">Settings</h3>
+          <button id="modal-close" class="pill-btn px-2.5 py-0.5 text-xs">✕</button>
+        </div>
+        <div id="modal-body" class="space-y-3 text-sm text-slate-200"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="modal-cancel" class="pill-btn px-4 py-1.5 text-xs">Close</button>
+          <button id="modal-save" class="pill-btn primary px-4 py-1.5 text-xs hidden">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toasts -->
+    <div id="toast-wrap" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 pointer-events-none"></div>
+  </div>
+
+  <script>
+    (function () {
+      // --- State ---
+      const defaultState = {
+        dailyGoal: 250,
+        studiedToday: 142,
+        xp: 450,
+        xpNext: 1000,
+        level: 15,
+        streak: 12,
+        sfx: true,
+        reducedFx: false,
+        wins: 3,
+        heroBaseHp: 100,
+        enemyBaseHp: 100,
+        heroHp: 125,
+        enemyHp: 100,
+        activeFolder: null,
+        activeDeckId: 'jp-core',
+        cardIdx: 0,
+        answerShown: false,
+        timerDuration: 30,
+        timerLeft: 30,
+        timerPaused: false,
+        phoneView: false,
+        decks: [
+          { id: 'jp-core', name: 'Japanese Core 2k', folder: 'Languages', fav: true, hasSub: true, newC: 15, learnC: 4, dueC: 42 },
+          { id: 'jp-kanji', name: 'Kanji RTK Vol. 1', folder: 'Languages', fav: false, hasSub: false, newC: 10, learnC: 2, dueC: 28 },
+          { id: 'med-pharm', name: 'Pharmacology High-Yield', folder: 'Medical', fav: true, hasSub: true, newC: 20, learnC: 8, dueC: 64 },
+          { id: 'med-anat', name: 'Neuroanatomy', folder: 'Medical', fav: false, hasSub: false, newC: 5, learnC: 0, dueC: 19 },
+          { id: 'cs-algo', name: 'Algorithms & Graphs', folder: 'Engineering', fav: false, hasSub: false, newC: 8, learnC: 3, dueC: 14 },
+          { id: 'eng-compose', name: 'Jetpack Compose API', folder: 'Engineering', fav: true, hasSub: false, newC: 12, learnC: 1, dueC: 23 }
+        ],
+        week: [
+          { d: 'Mon', dt: '12/04', n: 260 },
+          { d: 'Tue', dt: '12/05', n: 210 },
+          { d: 'Wed', dt: '12/06', n: 285 },
+          { d: 'Thu', dt: '12/07', n: 255 },
+          { d: 'Fri', dt: '12/08', n: 190 },
+          { d: 'Sat', dt: '12/09', n: 270 },
+          { d: 'Sun', dt: '12/10', n: 142, today: true }
+        ]
+      };
+
+      let state = Object.assign({}, defaultState);
+      try {
+        const saved = localStorage.getItem('ankidroid_dragon_proto_v1');
+        if (saved) state = Object.assign({}, defaultState, JSON.parse(saved));
+      } catch (e) {}
+
+      function saveState() {
+        try { localStorage.setItem('ankidroid_dragon_proto_v1', JSON.stringify(state)); } catch (e) {}
+      }
+
+      const sampleCards = [
+        { tag: 'Vocabulary • Front', front: '竜 (りゅう)', back: 'Dragon', note: 'Common kanji in fantasy & classical compounds' },
+        { tag: 'Anki Architecture', front: 'Which layer handles AnkiWeb Sync in AnkiDroid?', back: 'Rust core (anki-rs / rslib) via Anki-Android-Backend', note: 'UI changes in Kotlin/Compose do not alter sync protocol' },
+        { tag: 'Pharmacology', front: 'Mechanism of action of Beta-blockers?', back: 'Competitive antagonism of β-adrenergic receptors', note: 'Reduces heart rate and myocardial contractility' },
+        { tag: 'Jetpack Compose', front: 'How do you preserve state across recompositions?', back: 'remember { mutableStateOf(...) } or ViewModel StateFlow', note: 'Recommended UI toolkit for modern AnkiDroid screens' }
+      ];
+
+      // --- Web Audio SFX ---
+      let audioCtx = null;
+      function playTone(freq, dur, type) {
+        if (!state.sfx) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = type || 'triangle';
+          osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+          gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur);
+        } catch (e) {}
+      }
+
+      // --- Toast ---
+      function showToast(msg) {
+        const wrap = document.getElementById('toast-wrap');
+        const el = document.createElement('div');
+        el.className = 'glass-panel px-4 py-2 text-xs font-semibold text-blue-100 bg-slate-900/95 border-blue-400/50 shadow-lg';
+        el.textContent = msg;
+        wrap.appendChild(el);
+        setTimeout(() => { el.remove(); }, 2600);
+      }
+
+      // --- Dragon Evolution Helper ---
+      function getDragonStage(lvl) {
+        if (lvl >= 60) return { name: 'Elder Dragon', bonus: 50, scale: 1.35 };
+        if (lvl >= 30) return { name: 'Fire Drake', bonus: 38, scale: 1.22 };
+        if (lvl >= 15) return { name: 'Drake', bonus: 25, scale: 1.12 };
+        if (lvl >= 5) return { name: 'Whelp', bonus: 12, scale: 1.0 };
+        return { name: 'Hatchling', bonus: 0, scale: 0.9 };
+      }
+
+      // --- Render Decks & Rail ---
+      function renderDecks() {
+        const q = (document.getElementById('deck-search').value || '').trim().toLowerCase();
+        const sort = document.getElementById('deck-sort').value;
+
+        let list = state.decks.filter(d => {
+          if (state.activeFolder && d.folder !== state.activeFolder) return false;
+          if (q && !d.name.toLowerCase().includes(q) && !d.folder.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        if (sort === 'due') list.sort((a, b) => (b.dueC + b.learnC + b.newC) - (a.dueC + a.learnC + a.newC));
+        else if (sort === 'az') list.sort((a, b) => a.name.localeCompare(b.name));
+        else if (sort === 'fav') list.sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0));
+
+        // Breadcrumbs & Folder Head
+        const sep = document.getElementById('crumb-sep');
+        const cf = document.getElementById('crumb-folder');
+        if (state.activeFolder) {
+          sep.classList.remove('hidden');
+          cf.classList.remove('hidden');
+          cf.textContent = state.activeFolder;
+          document.getElementById('folder-title').textContent = state.activeFolder;
+        } else {
+          sep.classList.add('hidden');
+          cf.classList.add('hidden');
+          document.getElementById('folder-title').textContent = 'All Decks';
+        }
+
+        let tNew = 0, tLearn = 0, tDue = 0;
+        list.forEach(d => { tNew += d.newC; tLearn += d.learnC; tDue += d.dueC; });
+        document.getElementById('total-new').textContent = tNew;
+        document.getElementById('total-learn').textContent = tLearn;
+        document.getElementById('total-due').textContent = tDue;
+        document.getElementById('deck-count-label').textContent = list.length + ' decks';
+
+        const favs = list.filter(d => d.fav);
+        const favSec = document.getElementById('favorites-section');
+        const favGrid = document.getElementById('favorites-grid');
+        favGrid.innerHTML = '';
+        if (favs.length === 0) favSec.classList.add('hidden');
+        else {
+          favSec.classList.remove('hidden');
+          favs.forEach(d => favGrid.appendChild(createDeckCard(d)));
+        }
+
+        const grid = document.getElementById('decks-grid');
+        grid.innerHTML = '';
+        if (list.length === 0) {
+          grid.innerHTML = '<div class="col-span-full text-center py-8 text-sm text-slate-400">No decks match your filter.</div>';
+        } else {
+          list.forEach(d => grid.appendChild(createDeckCard(d)));
+        }
+
+        renderRail();
+      }
+
+      function createDeckCard(d) {
+        const card = document.createElement('div');
+        card.className = 'deck-card p-4 flex flex-col justify-between min-h-[132px]' + (d.hasSub ? ' has-subdecks' : '');
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <button class="folder-pill text-[11px] font-medium text-blue-300/90 hover:underline">${d.folder}</button>
+            <button class="fav-toggle text-base leading-none ${d.fav ? 'text-amber-400' : 'text-slate-500 hover:text-amber-300'}" title="Favorite deck">${d.fav ? '★' : '☆'}</button>
+          </div>
+          <h3 class="text-base font-bold text-white leading-snug my-2">${d.name}</h3>
+          <div class="flex items-center gap-4 pt-2 border-t border-blue-400/15 text-xs">
+            <div><span class="text-slate-400 block text-[10px]">New</span><strong class="text-blue-400 text-sm tabular-nums">${d.newC}</strong></div>
+            <div><span class="text-slate-400 block text-[10px]">Learn</span><strong class="text-amber-400 text-sm tabular-nums">${d.learnC}</strong></div>
+            <div><span class="text-slate-400 block text-[10px]">Due</span><strong class="text-emerald-400 text-sm tabular-nums">${d.dueC}</strong></div>
+          </div>
+        `;
+        card.querySelector('.folder-pill').addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.activeFolder = d.folder;
+          renderDecks();
+        });
+        card.querySelector('.fav-toggle').addEventListener('click', (e) => {
+          e.stopPropagation();
+          d.fav = !d.fav;
+          saveState();
+          playTone(d.fav ? 660 : 440, 0.1, 'sine');
+          renderDecks();
+        });
+        card.addEventListener('click', () => openStudy(d.id));
+        return card;
+      }
+
+      function renderRail() {
+        const pct = Math.min(100, Math.round((state.studiedToday / Math.max(1, state.dailyGoal)) * 100));
+        const circ = 314.16;
+        document.getElementById('goal-ring-bar').style.strokeDashoffset = circ * (1 - pct / 100);
+        document.getElementById('goal-pct').textContent = pct + '%';
+        document.getElementById('goal-counts').textContent = `${state.studiedToday} / ${state.dailyGoal} cards`;
+        document.getElementById('goal-status').textContent = pct >= 100 ? 'Daily Goal Complete!' : `${state.dailyGoal - state.studiedToday} cards left today`;
+
+        const stage = getDragonStage(state.level);
+        document.getElementById('level-num').textContent = state.level;
+        document.getElementById('streak-badge').textContent = `${state.streak}-day streak`;
+        document.getElementById('dragon-stage-badge').textContent = `Stage: ${stage.name} (+${stage.bonus}% ATK / +${stage.bonus} HP)`;
+        const xpPct = Math.min(100, Math.round((state.xp / state.xpNext) * 100));
+        document.getElementById('xp-bar-fill').style.width = xpPct + '%';
+        document.getElementById('xp-text').textContent = `${state.xp} / ${state.xpNext} XP to Level ${state.level + 1}`;
+
+        const wkList = document.getElementById('week-list');
+        wkList.innerHTML = '';
+        state.week[state.week.length - 1].n = state.studiedToday;
+        const maxN = Math.max(state.dailyGoal, ...state.week.map(w => w.n));
+        state.week.forEach(w => {
+          const row = document.createElement('div');
+          const barW = Math.min(100, Math.round((w.n / maxN) * 100));
+          row.className = 'grid grid-cols-[2.3em_3.2em_1fr_2.6em] items-center gap-2 px-2 py-1 rounded-full ' + (w.today ? 'bg-blue-500/20 border border-blue-400/40 text-blue-200 font-semibold' : 'text-slate-300');
+          row.innerHTML = `<span>${w.d}</span><span class="text-slate-400 text-[11px] tabular-nums">${w.dt}</span><div class="h-1.5 rounded-full bg-blue-500/15 overflow-hidden"><div class="h-full rounded-full ${w.n >= state.dailyGoal ? 'bg-indigo-400' : 'bg-blue-400'}" style="width:${barW}%"></div></div><span class="text-right tabular-nums">${w.n}</span>`;
+          wkList.appendChild(row);
+        });
+      }
+
+      // --- Navigation ---
+      function switchView(view) {
+        document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+        document.getElementById('view-' + view).classList.remove('hidden');
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.toggle('primary', b.dataset.view === view);
+        });
+        if (view === 'study') {
+          resizeBattleCanvas();
+          renderCard();
+        }
+      }
+
+      function openStudy(deckId) {
+        state.activeDeckId = deckId;
+        state.answerShown = false;
+        resetTimer();
+        switchView('study');
+      }
+
+      // --- Study Card & Timer ---
+      function renderCard() {
+        const deck = state.decks.find(d => d.id === state.activeDeckId) || state.decks[0];
+        document.getElementById('study-deck-name').textContent = deck.name;
+        const c = sampleCards[state.cardIdx % sampleCards.length];
+        document.getElementById('study-card-progress').textContent = `Card ${(state.cardIdx % sampleCards.length) + 1} of ${sampleCards.length} • Rating updates Dragon Battle only`;
+        document.getElementById('card-tag').textContent = c.tag;
+        document.getElementById('card-front').textContent = c.front;
+        document.getElementById('card-back').textContent = c.back;
+        document.getElementById('card-note').textContent = c.note;
+
+        document.getElementById('card-back-wrap').classList.toggle('hidden', !state.answerShown);
+        document.getElementById('show-answer-wrap').classList.toggle('hidden', state.answerShown);
+        document.getElementById('rating-buttons').classList.toggle('hidden', !state.answerShown);
+      }
+
+      function resetTimer() {
+        state.timerLeft = state.timerDuration;
+        updateTimerUI();
+      }
+
+      function updateTimerUI() {
+        const num = document.getElementById('timer-num');
+        const ring = document.getElementById('timer-ring');
+        if (state.timerDuration === 0) {
+          num.textContent = 'Off';
+          ring.style.strokeDashoffset = 94.25;
+          return;
+        }
+        num.textContent = state.timerLeft;
+        const frac = state.timerLeft / state.timerDuration;
+        ring.style.strokeDashoffset = 94.25 * (1 - frac);
+        ring.style.stroke = state.timerLeft === 0 ? '#f59e0b' : '#60a5fa';
+      }
+
+      setInterval(() => {
+        if (document.getElementById('view-study').classList.contains('hidden')) return;
+        if (state.timerDuration === 0 || state.timerPaused || state.answerShown) return;
+        if (state.timerLeft > 0) {
+          state.timerLeft--;
+          updateTimerUI();
+          if (state.timerLeft === 0) playTone(520, 0.25, 'sine');
+        }
+      }, 1000);
+
+      // --- Dragon Battle Canvas Engine ---
+      const canvas = document.getElementById('battle-canvas');
+      const ctx = canvas.getContext('2d');
+      let projectiles = [];
+      let floatTexts = [];
+      let particles = [];
+      let heroShake = 0, enemyShake = 0;
+
+      function resizeBattleCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.max(300, rect.width);
+        canvas.height = Math.max(180, rect.height);
+      }
+      window.addEventListener('resize', resizeBattleCanvas);
+
+      function spawnAttack(fromHero, dmg, crit) {
+        const w = canvas.width, h = canvas.height;
+        const sx = fromHero ? w * 0.22 : w * 0.78;
+        const sy = fromHero ? h * 0.56 : h * 0.36;
+        const tx = fromHero ? w * 0.78 : w * 0.22;
+        const ty = fromHero ? h * 0.36 : h * 0.56;
+        projectiles.push({ x: sx, y: sy, tx, ty, progress: 0, fromHero, dmg, crit, color: fromHero ? '#fb923c' : '#c084fc' });
+        playTone(fromHero ? 320 : 190, 0.18, 'sawtooth');
+      }
+
+      function updateBattleUI() {
+        const stage = getDragonStage(state.level);
+        const maxHero = state.heroBaseHp + stage.bonus;
+        state.heroHp = Math.min(maxHero, Math.max(0, state.heroHp));
+        state.enemyHp = Math.min(state.enemyBaseHp, Math.max(0, state.enemyHp));
+        document.getElementById('hero-name').textContent = `Hero ${stage.name} (Lv.${state.level})`;
+        document.getElementById('hero-hp-text').textContent = `${state.heroHp} / ${maxHero}`;
+        document.getElementById('hero-hp-bar').style.width = `${(state.heroHp / maxHero) * 100}%`;
+        document.getElementById('enemy-hp-text').textContent = `${state.enemyHp} / ${state.enemyBaseHp}`;
+        document.getElementById('enemy-hp-bar').style.width = `${(state.enemyHp / state.enemyBaseHp) * 100}%`;
+        document.getElementById('battle-wins').textContent = `Wins: ${state.wins}`;
+      }
+
+      function drawDragon(x, y, scale, colorMain, colorWing, flip, shake, t) {
+        ctx.save();
+        const bob = Math.sin(t * 3 + (flip ? 2 : 0)) * 4;
+        const sx = shake > 0 ? (Math.random() - 0.5) * 8 : 0;
+        ctx.translate(x + sx, y + bob);
+        ctx.scale(flip ? -scale : scale, scale);
+
+        // Shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, 26, 26, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Wing
+        const flap = Math.sin(t * 5) * 6;
+        ctx.fillStyle = colorWing;
+        ctx.beginPath();
+        ctx.moveTo(-6, -4);
+        ctx.quadraticCurveTo(-34, -30 + flap, -40, -6 + flap);
+        ctx.quadraticCurveTo(-20, 4, -6, 6);
+        ctx.fill();
+
+        // Body
+        ctx.fillStyle = colorMain;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 20, 14, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Head & Snout
+        ctx.beginPath();
+        ctx.arc(16, -10, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(20, -14, 12, 7);
+
+        // Eye
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(19, -12, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function animateBattle(now) {
+        const t = now * 0.001;
+        const w = canvas.width, h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        // Arena floor gradient
+        const grad = ctx.createLinearGradient(0, 0, 0, h);
+        grad.addColorStop(0, '#070d1f');
+        grad.addColorStop(1, '#0f1b38');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, w, h);
+
+        // Subtle arena grid lines
+        ctx.strokeStyle = 'rgba(96, 165, 250, 0.08)';
+        ctx.lineWidth = 1;
+        for (let i = 1; i < 6; i++) {
+          ctx.beginPath();
+          ctx.moveTo(0, h * (0.4 + i * 0.1));
+          ctx.lineTo(w, h * (0.4 + i * 0.1));
+          ctx.stroke();
+        }
+
+        if (heroShake > 0) heroShake--;
+        if (enemyShake > 0) enemyShake--;
+
+        const stage = getDragonStage(state.level);
+        drawDragon(w * 0.22, h * 0.56, stage.scale, '#f97316', '#ea580c', false, heroShake, t);
+        drawDragon(w * 0.78, h * 0.36, 1.15, '#9333ea', '#6b21a8', true, enemyShake, t);
+
+        // Projectiles
+        for (let i = projectiles.length - 1; i >= 0; i--) {
+          const p = projectiles[i];
+          p.progress += 0.065;
+          const cx = p.x + (p.tx - p.x) * p.progress;
+          const cy = p.y + (p.ty - p.y) * p.progress - Math.sin(p.progress * Math.PI) * 28;
+          ctx.fillStyle = p.color;
+          ctx.shadowBlur = state.reducedFx ? 0 : 14;
+          ctx.shadowColor = p.color;
+          ctx.beginPath();
+          ctx.arc(cx, cy, p.crit ? 10 : 7, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+
+          if (!state.reducedFx) {
+            particles.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 2, vy: (Math.random() - 0.5) * 2, life: 18, color: p.color });
+          }
+
+          if (p.progress >= 1) {
+            if (p.fromHero) {
+              enemyShake = 10;
+              state.enemyHp = Math.max(0, state.enemyHp - p.dmg);
+              floatTexts.push({ x: p.tx, y: p.ty - 20, text: `-${p.dmg}${p.crit ? ' CRIT!' : ''}`, life: 45, color: p.crit ? '#fde047' : '#fb923c' });
+              if (state.enemyHp === 0) {
+                state.wins++;
+                showToast('Victory! Shadow Wyrm defeated (+50 bonus XP)');
+                state.xp += 50;
+                playTone(784, 0.25, 'triangle');
+                setTimeout(() => { state.enemyHp = state.enemyBaseHp; updateBattleUI(); }, 900);
+              }
+            } else {
+              heroShake = 10;
+              state.heroHp = Math.max(0, state.heroHp - p.dmg);
+              floatTexts.push({ x: p.tx, y: p.ty - 20, text: `-${p.dmg}`, life: 45, color: '#f87171' });
+              if (state.heroHp === 0) {
+                showToast('Hero Dragon fainted — reviving with full HP!');
+                const maxHero = state.heroBaseHp + stage.bonus;
+                setTimeout(() => { state.heroHp = maxHero; updateBattleUI(); }, 900);
+              }
+            }
+            updateBattleUI();
+            saveState();
+            projectiles.splice(i, 1);
+          }
+        }
+
+        // Particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const pt = particles[i];
+          pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+          ctx.fillStyle = pt.color;
+          ctx.globalAlpha = pt.life / 18;
+          ctx.fillRect(pt.x, pt.y, 3, 3);
+          ctx.globalAlpha = 1;
+          if (pt.life <= 0) particles.splice(i, 1);
+        }
+
+        // Floating damage numbers
+        for (let i = floatTexts.length - 1; i >= 0; i--) {
+          const ft = floatTexts[i];
+          ft.y -= 0.7; ft.life--;
+          ctx.font = 'bold 15px Inter, sans-serif';
+          ctx.fillStyle = ft.color;
+          ctx.textAlign = 'center';
+          ctx.globalAlpha = Math.min(1, ft.life / 20);
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.globalAlpha = 1;
+          if (ft.life <= 0) floatTexts.splice(i, 1);
+        }
+
+        requestAnimationFrame(animateBattle);
+      }
+
+      // --- Rating Handler ---
+      document.querySelectorAll('.rate-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rate = btn.dataset.rate;
+          const stage = getDragonStage(state.level);
+          const mult = 1 + stage.bonus / 100;
+          if (rate === 'again') {
+            spawnAttack(false, 12, false);
+          } else {
+            const base = rate === 'hard' ? 7 : rate === 'good' ? 10 : 14;
+            const crit = Math.random() < 0.2;
+            const dmg = Math.round(base * mult * (crit ? 1.5 : 1));
+            spawnAttack(true, dmg, crit);
+            state.studiedToday++;
+            state.xp += rate === 'easy' ? 25 : 15;
+            if (state.xp >= state.xpNext) {
+              state.level++;
+              state.xp -= state.xpNext;
+              showToast(`Level Up! Dragon reached Level ${state.level}!`);
+              playTone(880, 0.25, 'triangle');
+            }
+          }
+          state.cardIdx++;
+          state.answerShown = false;
+          resetTimer();
+          renderCard();
+          renderRail();
+          saveState();
+        });
+      });
+
+      // --- Event Bindings ---
+      document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+      document.getElementById('btn-back-decks').addEventListener('click', () => { renderDecks(); switchView('decks'); });
+      document.getElementById('crumb-root').addEventListener('click', () => { state.activeFolder = null; renderDecks(); });
+      document.getElementById('deck-search').addEventListener('input', renderDecks);
+      document.getElementById('deck-sort').addEventListener('change', renderDecks);
+      document.getElementById('btn-study-first').addEventListener('click', () => openStudy(state.decks[0].id));
+      document.getElementById('btn-show-answer').addEventListener('click', () => { state.answerShown = true; renderCard(); });
+      document.getElementById('timer-duration').addEventListener('change', (e) => {
+        state.timerDuration = parseInt(e.target.value, 10);
+        resetTimer();
+        saveState();
+      });
+      document.getElementById('btn-timer-pause').addEventListener('click', () => {
+        state.timerPaused = !state.timerPaused;
+        document.getElementById('btn-timer-pause').textContent = state.timerPaused ? 'Resume' : 'Pause';
+      });
+      document.getElementById('btn-sound').addEventListener('click', () => {
+        state.sfx = !state.sfx;
+        document.getElementById('sound-label').textContent = state.sfx ? 'SFX: ON' : 'SFX: OFF';
+        saveState();
+      });
+      document.getElementById('btn-viewport').addEventListener('click', () => {
+        state.phoneView = !state.phoneView;
+        document.getElementById('preview-shell').classList.toggle('mobile-frame', state.phoneView);
+        document.getElementById('viewport-label').textContent = state.phoneView ? 'Desktop View' : 'Phone View';
+        setTimeout(resizeBattleCanvas, 320);
+      });
+      document.getElementById('btn-sync').addEventListener('click', () => {
+        const icon = document.getElementById('sync-icon');
+        const txt = document.getElementById('sync-text');
+        icon.classList.add('spinning');
+        txt.textContent = 'Syncing...';
+        playTone(580, 0.12, 'sine');
+        setTimeout(() => {
+          icon.classList.remove('spinning');
+          txt.textContent = 'Sync';
+          showToast('AnkiWeb Sync Complete (via rslib collection)');
+          playTone(760, 0.15, 'sine');
+        }, 1100);
+      });
+
+      // Modal Helpers
+      const backdrop = document.getElementById('modal-backdrop');
+      const closeModal = () => { backdrop.classList.add('hidden'); backdrop.classList.remove('flex'); };
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      document.getElementById('modal-cancel').addEventListener('click', closeModal);
+
+      document.getElementById('btn-edit-goal').addEventListener('click', () => {
+        document.getElementById('modal-title').textContent = 'Edit Daily Card Goal';
+        document.getElementById('modal-body').innerHTML = `
+          <label class="block text-xs text-slate-300 mb-1">Daily target cards (10 – 1000)</label>
+          <input id="inp-goal" type="number" min="10" max="1000" value="${state.dailyGoal}" class="w-full px-3 py-2 rounded-lg bg-slate-800 border border-blue-400/40 text-white" />
+        `;
+        const saveBtn = document.getElementById('modal-save');
+        saveBtn.classList.remove('hidden');
+        saveBtn.onclick = () => {
+          const val = Math.max(10, Math.min(1000, parseInt(document.getElementById('inp-goal').value, 10) || 250));
+          state.dailyGoal = val;
+          saveState();
+          renderRail();
+          closeModal();
+          showToast(`Daily goal updated to ${val} cards`);
+        };
+        backdrop.classList.remove('hidden');
+        backdrop.classList.add('flex');
+      });
+
+      document.getElementById('btn-battle-settings').addEventListener('click', () => {
+        document.getElementById('modal-title').textContent = 'Dragon Battle Settings';
+        document.getElementById('modal-body').innerHTML = `
+          <label class="flex items-center justify-between gap-3 cursor-pointer">
+            <span>Reduced Particle Effects</span>
+            <input id="inp-reduced" type="checkbox" ${state.reducedFx ? 'checked' : ''} class="w-4 h-4" />
+          </label>
+          <p class="text-xs text-slate-400">Battle reads card ratings only and never alters Anki scheduling or sync.</p>
+        `;
+        const saveBtn = document.getElementById('modal-save');
+        saveBtn.classList.remove('hidden');
+        saveBtn.onclick = () => {
+          state.reducedFx = document.getElementById('inp-reduced').checked;
+          saveState();
+          closeModal();
+          showToast('Arena settings saved');
+        };
+        backdrop.classList.remove('hidden');
+        backdrop.classList.add('flex');
+      });
+
+      // Init
+      renderDecks();
+      updateBattleUI();
+      resizeBattleCanvas();
+      requestAnimationFrame(animateBattle);
+    })();
+  </script>
+</body>
+</html>
